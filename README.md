@@ -2,7 +2,7 @@
 Ce projet, réalisé dans le cadre du cours BVG-7003, met en œuvre un pipeline entièrement automatisé d'appel de variants à partir de données brutes de séquençage (FASTQ).
 
 ## Survol de l'outil et étapes principales
-L'outil est un script bash unique, `scripts/variant_calling.sh`, qui enchaîne plusieurs outils bioinformatiques. Les principales étapes sont les suivantes :
+L'outil est un script bash unique, `scripts/variant_calling.sh`, qui enchaîne plusieurs outils bioinformatiques. Les principales étapes du script sont les suivantes :
 
 | Étape | Outil | Action |
 |---|---|---|
@@ -26,25 +26,26 @@ cd Devoir-2---BVG7003
 ```
 
 ### Reproduction de l'environnement Conda
-Conda doit être installé au préalable, par exemple avec [Miniforge](https://github.com/conda-forge/miniforge) ou [Miniconda](https://docs.anaconda.com/miniconda/). L'environnement se crée ensuite à partir du fichier fourni :
+Conda doit être installé au préalable, par exemple avec [Miniforge](https://github.com/conda-forge/miniforge) ou [Miniconda](https://docs.anaconda.com/miniconda/). L'environnement se crée ensuite à partir du fichier `envs/environment.yml` :
 
 ```bash
 conda env create -f envs/environment.yml
 conda activate devoir2
 ```
-*L'outil sabre et la base de données SnpEff sont téléchargés automatiquement au premier lancement du script.*
+*L'outil sabre et la base de données SnpEff seront téléchargés automatiquement au premier lancement du script.*
 
 ### Dépendances et fichiers attendus
-- Télécharger le génome de référence (dossier `refgenome`) et placer son contenu dans `data/refgenome/`
+- Télécharger le génome de référence (`.fa`) et placer son contenu dans `data/refgenome/`
 - Placer les fichiers FASTQ bruts dans `data/raw/`
-- Placer les fichiers de barcodes dans `data/barcode/`, un par fichier brut et portant le même nom (ex. `FC20150701_1.fq.gz` → `FC20150701_1.txt`)
+- Placer les fichiers .txt de barcodes dans `data/barcode/`, un par fichier brut et portant le même nom que le fichier FASTQ brut (ex. `FC20150701_1.fq.gz` → `FC20150701_1.txt`)
+
+*Le jeu de données test est déjà inclus dans le dépôt : `data/raw/FC20150701_1.fq.gz` et `data/barcode/FC20150701_1.txt`. Seul le génome de référence est à ajouter pour lancer le pipeline sur ces données. Pour analyser un autre jeu de données, remplacer ces deux fichiers.*
 
 ## Utilisation et exécution du pipeline
 Depuis la racine du dépôt, avec l'environnement `devoir2` activé :
 ```bash
 bash scripts/variant_calling.sh
 ```
-
 ## Dépannage
 Chaque étape écrit ses journaux dans `logs/NN_etape/`. En cas d'arrêt, consulter le journal de la dernière étape exécutée.
 
