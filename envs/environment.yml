@@ -1,0 +1,20 @@
+# Environnement conda du pipeline (scripts/variant_calling.sh)
+name: devoir2
+channels:
+  - conda-forge
+  - bioconda
+dependencies:
+  - python=3.12
+  - numpy
+  - fastqc=0.13.0
+  - multiqc=1.35
+  - cutadapt=5.2
+  - seqtk=1.5
+  - bwa=0.7.19
+  - samtools
+  - bcftools=1.25
+  - snpeff=5.4
+  - git
+  - make
+  - c-compiler
+  - zlib

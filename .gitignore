@@ -1,0 +1,6 @@
+data/refgenome/
+results/
+tools/
+.DS_Store
+logs/
+data/snpeff/
