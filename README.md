@@ -6,7 +6,7 @@ L'outil est un script bash unique, `scripts/variant_calling.sh`, qui enchaîne p
 
 | Étape | Outil | Action |
 |---|---|---|
-| 0 | python3, samtools, bwa | Préparation et indexation du génome de référence |
+| 0 | samtools, bwa | Indexation du génome de référence |
 | 1 | sabre | Démultiplexage des lectures par barcode |
 | 2 | seqtk | Conversion des scores de qualité au format Phred+33 |
 | 3 | FastQC, MultiQC | Contrôle de qualité avant nettoyage |
@@ -54,8 +54,7 @@ Chaque étape écrit ses journaux dans `logs/NN_etape/`. En cas d'arrêt, consul
 | `ERREUR : outil introuvable : ...` | L'environnement conda `devoir2` n'est pas activé |
 | `ERREUR : aucun fichier fastq brut dans ...` | Aucun fichier FASTQ dans `data/raw/` |
 | `ERREUR : fichier de barcodes introuvable : ...` | Le fichier de barcodes ne porte pas le même nom que le fichier brut |
-| `ERREUR : aucun génome de référence ...` / `ERREUR : plusieurs génomes ...` | `data/refgenome/` doit contenir un seul génome ou index |
-| `ERREUR : index BWA incomplet : ...` | Un fichier de l'index BWA est manquant |
+| `ERREUR : aucun génome de référence ...` / `ERREUR : plusieurs génomes ...` | `data/refgenome/` doit contenir un seul génome FASTA |
 
 ## Résultats
 Les sorties sont regroupées dans `results/`, avec un dossier par étape :

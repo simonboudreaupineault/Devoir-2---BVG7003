@@ -12,7 +12,7 @@ ROOT=$(cd "$(dirname "$0")/.." && pwd)
 # ---------------------------------------------------------------------------
 RAW_DIR=${RAW_DIR:-$ROOT/data/raw}               # fastq bruts (.fq, .fastq, .fq.gz, .fastq.gz)
 BARCODE_DIR=${BARCODE_DIR:-$ROOT/data/barcode}   # un fichier <nom_du_fastq>.txt par fastq brut
-REF_DIR=${REF_DIR:-$ROOT/data/refgenome}         # génome de référence (.fa) ou son index BWA
+REF_DIR=${REF_DIR:-$ROOT/data/refgenome}         # génome de référence (.fa, .fasta ou .fna)
 THREADS=${THREADS:-4}                            # nombre de processeurs
 PLATFORM=${PLATFORM:-IONTORRENT}                 # technologie de séquençage (IONTORRENT, ILLUMINA, ...)
 ADAP=${ADAP:-AGATCGGAA}                          # adaptateur 3' à retirer
@@ -74,7 +74,6 @@ EOF
 for TOOL in python3 fastqc multiqc cutadapt seqtk bwa samtools bcftools snpEff; do
     command -v "$TOOL" > /dev/null || die "outil introuvable : $TOOL (activer l'environnement conda devoir2)"
 done
-python3 -c "import numpy" 2> /dev/null || die "module Python numpy introuvable (activer l'environnement conda devoir2)"
 
 # Fichiers bruts : chacun doit avoir son fichier de barcodes du même nom
 RAW_FILES=("$RAW_DIR"/*.fq.gz "$RAW_DIR"/*.fastq.gz "$RAW_DIR"/*.fq "$RAW_DIR"/*.fastq)
@@ -99,65 +98,23 @@ if [ ! -x "$SABRE" ]; then
 fi
 
 # ---------------------------------------------------------------------------
-# Étape 0 - Génome de référence : FASTA, index .fai (samtools) et index BWA
-# Chaque fichier n'est créé que s'il est absent.
+# Étape 0 - Génome de référence : index .fai (samtools) et index BWA, créés s'ils sont absents
 # ---------------------------------------------------------------------------
 LOGS_00=$ROOT/logs/00_refgenome
 mkdir -p "$LOGS_00"
 
-# On cherche un seul génome FASTA ; à défaut, un index BWA (.pac) dont on reconstruira le FASTA
 REF_FILES=("$REF_DIR"/*.fa "$REF_DIR"/*.fasta "$REF_DIR"/*.fna)
-if [ "${#REF_FILES[@]}" -eq 0 ]; then
-    for PAC in "$REF_DIR"/*.pac; do REF_FILES+=("${PAC%.pac}"); done
-fi
-[ "${#REF_FILES[@]}" -gt 0 ] || die "aucun génome de référence (.fa, .fasta, .fna) ni index BWA (.pac) dans $REF_DIR"
+[ "${#REF_FILES[@]}" -gt 0 ] || die "aucun génome de référence (.fa, .fasta, .fna) dans $REF_DIR"
 [ "${#REF_FILES[@]}" -eq 1 ] || die "plusieurs génomes de référence dans $REF_DIR, un seul est attendu"
 REF=${REF_FILES[0]}
 
-# Reconstruction du FASTA à partir de l'index BWA :
-# .pac = séquence sur 2 bits par base (A=0 C=1 G=2 T=3), .ann = nom et position des séquences,
-# .amb = positions des N
-if [ ! -f "$REF" ]; then
-    python3 - "$REF" > "$LOGS_00/pac2fasta.log" 2>&1 <<'EOF'
-import sys
-import numpy as np
-prefix = sys.argv[1]
-
-with open(prefix + ".ann") as f:
-    n_seqs = int(f.readline().split()[1])
-    seqs = []
-    for _ in range(n_seqs):
-        name = f.readline().split()[1]
-        offset, length, _ = map(int, f.readline().split())
-        seqs.append((name, offset, length))
-with open(prefix + ".amb") as f:
-    f.readline()
-    holes = [(int(o), int(l), c) for o, l, c in (line.split() for line in f)]
-
-pac = np.fromfile(prefix + ".pac", dtype=np.uint8)
-acgt = np.frombuffer(b"ACGT", dtype=np.uint8)
-
-with open(prefix, "wb") as out:
-    for name, offset, length in seqs:
-        # 4 bases par octet, bits de poids fort en premier
-        first = offset // 4
-        chunk = pac[first:(offset + length - 1) // 4 + 1]
-        codes = np.stack([(chunk >> s) & 3 for s in (6, 4, 2, 0)], axis=1).ravel()
-        start = offset - first * 4
-        seq = acgt[codes[start:start + length]]
-        # Remise des N
-        for h_off, h_len, char in holes:
-            lo, hi = max(h_off, offset), min(h_off + h_len, offset + length)
-            if lo < hi:
-                seq[lo - offset:hi - offset] = ord(char)
-        out.write(b">" + name.encode() + b"\n")
-        for i in range(0, length, 80):
-            out.write(seq[i:i + 80].tobytes() + b"\n")
-        print(name, length)
-EOF
-fi
 [ -f "$REF.fai" ] || samtools faidx "$REF" > "$LOGS_00/faidx.log" 2>&1
-[ -f "$REF.bwt" ] || bwa index "$REF" > "$LOGS_00/bwa_index.log" 2>&1
+for EXT in amb ann bwt pac sa; do
+    if [ ! -f "$REF.$EXT" ]; then
+        bwa index "$REF" > "$LOGS_00/bwa_index.log" 2>&1
+        break
+    fi
+done
 
 # ---------------------------------------------------------------------------
 # Étape 1 - Démultiplexage (sabre) : un fastq par échantillon selon son barcode
@@ -238,10 +195,6 @@ multiqc -f "$OUTPUT_05" "$LOGS_04" -o "$OUTPUT_05" -n multiqc_postqc.html > "$LO
 OUTPUT_06=$ROOT/results/06_bwa
 LOGS_06=$ROOT/logs/06_bwa
 new_step_dirs "$OUTPUT_06" "$LOGS_06"
-
-for EXT in amb ann bwt pac sa; do
-    [ -f "$REF.$EXT" ] || die "index BWA incomplet : $REF.$EXT introuvable"
-done
 
 for FQ in "$OUTPUT_04"/*.fq; do
     SAMPLE=$(basename "$FQ" .fq)

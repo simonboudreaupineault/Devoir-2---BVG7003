@@ -5,7 +5,6 @@ channels:
   - bioconda
 dependencies:
   - python=3.12
-  - numpy
   - fastqc=0.13.0
   - multiqc=1.35
   - cutadapt=5.2
