@@ -51,11 +51,11 @@ Chaque étape écrit ses journaux dans `logs/NN_etape/`. En cas d'arrêt, consul
 
 | Message | Cause |
 |---|---|
-| `Outil introuvable : ...` | L'environnement conda `devoir2` n'est pas activé |
-| `Aucun fichier fastq brut trouvé dans ...` | Aucun fichier FASTQ dans `data/raw/` |
-| `Fichier de barcodes introuvable pour ...` | Le fichier de barcodes ne porte pas le même nom que le fichier brut |
-| `Aucun génome de référence ...` / `Plusieurs génomes ...` | `data/refgenome/` doit contenir un seul génome ou index |
-| `Index BWA incomplet : ...` | Un fichier de l'index BWA est manquant |
+| `ERREUR : outil introuvable : ...` | L'environnement conda `devoir2` n'est pas activé |
+| `ERREUR : aucun fichier fastq brut dans ...` | Aucun fichier FASTQ dans `data/raw/` |
+| `ERREUR : fichier de barcodes introuvable : ...` | Le fichier de barcodes ne porte pas le même nom que le fichier brut |
+| `ERREUR : aucun génome de référence ...` / `ERREUR : plusieurs génomes ...` | `data/refgenome/` doit contenir un seul génome ou index |
+| `ERREUR : index BWA incomplet : ...` | Un fichier de l'index BWA est manquant |
 
 ## Résultats
 Les sorties sont regroupées dans `results/`, avec un dossier par étape :
