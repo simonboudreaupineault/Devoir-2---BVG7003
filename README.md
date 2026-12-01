@@ -46,8 +46,29 @@ Depuis la racine du dépôt, avec l'environnement `devoir2` activé :
 ```bash
 bash scripts/variant_calling.sh
 ```
-## Dépannage
-Chaque étape écrit ses journaux dans `logs/NN_etape/`. En cas d'arrêt, consulter le journal de la dernière étape exécutée.
+## Formats des fichiers
+### Entrées
+| Fichier | Format |
+|---|---|
+| `data/raw/*.fq.gz` | FASTQ de lectures simples (single-end), compressé ou non (`.fq`, `.fastq`, `.fq.gz`, `.fastq.gz`). |
+| `data/barcode/*.txt` | Une ligne par échantillon : le barcode, un espace, puis le nom du fichier FASTQ de l'échantillon (format de sabre). |
+| `data/refgenome/*.fa` | Génome de référence au format FASTA (`.fa`, `.fasta` ou `.fna`), un seul par dossier. |
+
+### Sorties
+| Fichier | Format |
+|---|---|
+| `*.vcf.gz` | VCF compressé (bgzip) et indexé (`.tbi`) : une ligne par variant (chromosome, position, allèle de référence, allèle alternatif, qualité), puis le génotype de chaque échantillon. Dans le VCF annoté, l'effet de chaque variant est ajouté dans le champ `INFO/ANN`. |
+| `*.bam` | Alignements triés et indexés (`.bai`), un fichier par échantillon |
+| `multiqc_*.html` | Rapports de qualité à ouvrir dans un navigateur |
+
+
+## Journaux et dépannage
+- `logs/pipeline.log` : journal global de l'exécution. Il contient les paramètres utilisés, l'heure de début de chaque étape et, en cas d'arrêt, le message d'erreur.
+- `logs/NN_etape/` : journaux détaillés de chaque étape, produits par les outils (un fichier par échantillon pour la plupart des étapes).
+
+En cas d'arrêt, lire la fin de `logs/pipeline.log` pour savoir à quelle étape le pipeline s'est arrêté, puis les journaux de cette étape.
+
+### Erreurs communes
 
 | Message | Cause |
 |---|---|
@@ -62,6 +83,13 @@ Les sorties sont regroupées dans `results/`, avec un dossier par étape :
 - `09_filtre_vcf/variants_filtres.vcf.gz` : variants filtrés
 - `10_snpeff/variants_annotes.vcf.gz` : variants filtrés et annotés
 - Rapports MultiQC (`multiqc_*.html`) dans `03_preqc/`, `05_postqc/`, `06_bwa/`, `07_filtre/`, `08_bcftools/`, `09_filtre_vcf/` et `10_snpeff/`
+
+### Exemples de sorties sur le jeu de données test
+Le dossier `exemples/` contient les sorties obtenues avec le jeu de données test :
+- `variants_filtres.vcf.gz` : 13 SNP après filtrage
+- `variants_annotes.vcf.gz` : les mêmes SNP annotés par SnpEff
+- `pipeline.log` : journal global de l'exécution
+- `multiqc_*.html` : rapports de qualité avant et après nettoyage, et statistiques d'alignement
 
 ## Wiki
 La documentation complète de l'outil se trouve dans le [wiki du projet](https://github.com/simonboudreaupineault/Devoir-2---BVG7003/wiki).

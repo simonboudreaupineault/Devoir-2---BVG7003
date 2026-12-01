@@ -7,6 +7,12 @@ shopt -s nullglob
 # Racine du dépôt, déduite de l'emplacement du script (tous les chemins en sont relatifs)
 ROOT=$(cd "$(dirname "$0")/.." && pwd)
 
+# Journal global : tout ce qui s'affiche dans le terminal est aussi écrit dans logs/pipeline.log
+mkdir -p "$ROOT/logs"
+exec > >(tee "$ROOT/logs/pipeline.log") 2>&1
+log() { echo "[$(date '+%Y-%m-%d %H:%M:%S')] $*"; }
+trap 'log "ERREUR : arrêt du pipeline (ligne $LINENO), voir les journaux de la dernière étape dans logs/"' ERR
+
 # ---------------------------------------------------------------------------
 # Paramètres (modifiables sans éditer le script, ex. : THREADS=8 bash scripts/variant_calling.sh)
 # ---------------------------------------------------------------------------
@@ -38,7 +44,7 @@ fi
 # Fonctions utilitaires
 # ---------------------------------------------------------------------------
 # Arrête le script avec un message d'erreur
-die() { echo "ERREUR : $*" >&2; exit 1; }
+die() { log "ERREUR : $*" >&2; exit 1; }
 
 # Nom d'un fichier sans dossier ni extension fastq (ex. data/raw/run1.fq.gz -> run1)
 base_name() {
@@ -67,6 +73,9 @@ with opener(path, "rb") as f:
 print(33 if lowest < 64 else 64)
 EOF
 }
+
+log "Début du pipeline"
+log "Paramètres : PLATFORM=$PLATFORM THREADS=$THREADS ADAP=$ADAP QUAL=$QUAL MINLEN=$MINLEN MAPQ=$MAPQ KEEP_INDELS=$KEEP_INDELS VCF_QUAL=$VCF_QUAL MIN_ALT_READS=$MIN_ALT_READS MAX_MISSING=$MAX_MISSING MIN_MAF=$MIN_MAF SNPEFF_DB=$SNPEFF_DB"
 
 # ---------------------------------------------------------------------------
 # Vérifications avant de commencer
@@ -100,6 +109,7 @@ fi
 # ---------------------------------------------------------------------------
 # Étape 0 - Génome de référence : index .fai (samtools) et index BWA, créés s'ils sont absents
 # ---------------------------------------------------------------------------
+log "Étape 0 : génome de référence"
 LOGS_00=$ROOT/logs/00_refgenome
 mkdir -p "$LOGS_00"
 
@@ -107,6 +117,7 @@ REF_FILES=("$REF_DIR"/*.fa "$REF_DIR"/*.fasta "$REF_DIR"/*.fna)
 [ "${#REF_FILES[@]}" -gt 0 ] || die "aucun génome de référence (.fa, .fasta, .fna) dans $REF_DIR"
 [ "${#REF_FILES[@]}" -eq 1 ] || die "plusieurs génomes de référence dans $REF_DIR, un seul est attendu"
 REF=${REF_FILES[0]}
+log "  Génome : ${REF#$ROOT/}"
 
 [ -f "$REF.fai" ] || samtools faidx "$REF" > "$LOGS_00/faidx.log" 2>&1
 for EXT in amb ann bwt pac sa; do
@@ -119,9 +130,11 @@ done
 # ---------------------------------------------------------------------------
 # Étape 1 - Démultiplexage (sabre) : un fastq par échantillon selon son barcode
 # ---------------------------------------------------------------------------
+log "Étape 1 : démultiplexage (sabre)"
 OUTPUT_01=$ROOT/results/01_demultiplex
 LOGS_01=$ROOT/logs/01_sabre
 new_step_dirs "$OUTPUT_01" "$LOGS_01"
+log "  Fichiers bruts : ${#RAW_FILES[@]}"
 
 cd "$OUTPUT_01"
 for RAW in "${RAW_FILES[@]}"; do
@@ -133,6 +146,7 @@ done
 # Étape 2 - Conversion des qualités en Phred+33 (seqtk), format attendu par les outils suivants.
 # Seuls les fichiers en Phred+64 sont convertis. -L 1 retire les lectures vides.
 # ---------------------------------------------------------------------------
+log "Étape 2 : conversion en Phred+33 (seqtk)"
 OUTPUT_02=$ROOT/results/02_phred33
 LOGS_02=$ROOT/logs/02_phred33
 new_step_dirs "$OUTPUT_02" "$LOGS_02"
@@ -154,9 +168,12 @@ done
 # ---------------------------------------------------------------------------
 # Étape 3 - Contrôle de qualité avant nettoyage (FastQC, regroupé par MultiQC)
 # ---------------------------------------------------------------------------
+log "Étape 3 : contrôle de qualité avant nettoyage (FastQC)"
 OUTPUT_03=$ROOT/results/03_preqc
 LOGS_03=$ROOT/logs/03_preqc
 new_step_dirs "$OUTPUT_03" "$LOGS_03"
+FQS=("$OUTPUT_02"/*.fq)
+log "  Échantillons : ${#FQS[@]}"
 
 for FQ in "$OUTPUT_02"/*.fq; do
     fastqc --outdir "$OUTPUT_03" "$FQ" > "$LOGS_03/$(basename "$FQ" .fq).log" 2>&1
@@ -167,6 +184,7 @@ multiqc -f "$OUTPUT_03" -o "$OUTPUT_03" -n multiqc_preqc.html > "$LOGS_03/multiq
 # Étape 4 - Nettoyage (cutadapt) : retrait de l'adaptateur et des bases de qualité < QUAL en 3',
 # puis élimination des lectures de moins de MINLEN pb
 # ---------------------------------------------------------------------------
+log "Étape 4 : nettoyage des lectures (cutadapt)"
 OUTPUT_04=$ROOT/results/04_cutadapt
 LOGS_04=$ROOT/logs/04_cutadapt
 new_step_dirs "$OUTPUT_04" "$LOGS_04"
@@ -179,6 +197,7 @@ done
 # ---------------------------------------------------------------------------
 # Étape 5 - Contrôle de qualité après nettoyage (FastQC + statistiques cutadapt, MultiQC)
 # ---------------------------------------------------------------------------
+log "Étape 5 : contrôle de qualité après nettoyage (FastQC)"
 OUTPUT_05=$ROOT/results/05_postqc
 LOGS_05=$ROOT/logs/05_postqc
 new_step_dirs "$OUTPUT_05" "$LOGS_05"
@@ -192,6 +211,7 @@ multiqc -f "$OUTPUT_05" "$LOGS_04" -o "$OUTPUT_05" -n multiqc_postqc.html > "$LO
 # Étape 6 - Alignement sur le génome (bwa mem), tri et indexation des BAM (samtools)
 # Le read group (@RG) indique l'échantillon de chaque lecture pour l'appel de variants.
 # ---------------------------------------------------------------------------
+log "Étape 6 : alignement (bwa mem)"
 OUTPUT_06=$ROOT/results/06_bwa
 LOGS_06=$ROOT/logs/06_bwa
 new_step_dirs "$OUTPUT_06" "$LOGS_06"
@@ -212,6 +232,7 @@ multiqc -f "$LOGS_06" -o "$OUTPUT_06" -n multiqc_bwa.html > "$LOGS_06/multiqc.lo
 # Les doublons ne sont pas retirés : en GBS, les lectures d'un même locus commencent toutes
 # au même site de restriction et seraient prises à tort pour des doublons de PCR.
 # ---------------------------------------------------------------------------
+log "Étape 7 : filtrage des alignements (samtools)"
 OUTPUT_07=$ROOT/results/07_filtre
 LOGS_07=$ROOT/logs/07_filtre
 new_step_dirs "$OUTPUT_07" "$LOGS_07"
@@ -229,6 +250,7 @@ multiqc -f "$LOGS_07" -o "$OUTPUT_07" -n multiqc_filtre.html > "$LOGS_07/multiqc
 # mpileup : vraisemblance des génotypes à chaque position (+ profondeurs AD et DP par échantillon)
 # call -m -v : choix du génotype le plus probable, seuls les sites variables sont gardés
 # ---------------------------------------------------------------------------
+log "Étape 8 : appel des variants (bcftools)"
 OUTPUT_08=$ROOT/results/08_bcftools
 LOGS_08=$ROOT/logs/08_bcftools
 VCF=$OUTPUT_08/variants.vcf.gz
@@ -239,6 +261,7 @@ bcftools mpileup -f "$REF" -a FORMAT/AD,FORMAT/DP -b "$OUTPUT_08/bam_list.txt" -
     | bcftools call -m -v -Oz -o "$VCF" 2> "$LOGS_08/call.log"
 bcftools index -t "$VCF"
 bcftools stats -s - "$VCF" > "$LOGS_08/variants.stats"
+log "  Variants appelés : $(bcftools view -H "$VCF" | wc -l | tr -d ' ')"
 multiqc -f "$LOGS_08" -o "$OUTPUT_08" -n multiqc_bcftools.html > "$LOGS_08/multiqc.log" 2>&1
 
 # ---------------------------------------------------------------------------
@@ -248,6 +271,7 @@ multiqc -f "$LOGS_08" -o "$OUTPUT_08" -n multiqc_bcftools.html > "$LOGS_08/multi
 # 2. calcul de la MAF et de la proportion de génotypes manquants (F_MISSING)
 # 3. F_MISSING <= MAX_MISSING et MAF >= MIN_MAF
 # ---------------------------------------------------------------------------
+log "Étape 9 : filtrage du VCF (bcftools)"
 OUTPUT_09=$ROOT/results/09_filtre_vcf
 LOGS_09=$ROOT/logs/09_filtre_vcf
 VCF_FILTERED=$OUTPUT_09/variants_filtres.vcf.gz
@@ -265,12 +289,14 @@ bcftools index -t "$VCF_FILTERED"
     echo "Variants après filtrage : $(bcftools view -H "$VCF_FILTERED" | wc -l)"
     echo "Critères : indels gardés = $KEEP_INDELS, QUAL >= $VCF_QUAL, lectures alternatives >= $MIN_ALT_READS, manquants <= $MAX_MISSING, MAF >= $MIN_MAF"
 } > "$LOGS_09/resume.txt"
+log "  Variants après filtrage : $(bcftools view -H "$VCF_FILTERED" | wc -l | tr -d ' ')"
 bcftools stats -s - "$VCF_FILTERED" > "$LOGS_09/variants_filtres.stats"
 multiqc -f "$LOGS_09" -o "$OUTPUT_09" -n multiqc_filtre_vcf.html > "$LOGS_09/multiqc.log" 2>&1
 
 # ---------------------------------------------------------------------------
 # Étape 10 - Annotation fonctionnelle (SnpEff) : effet de chaque variant sur les gènes
 # ---------------------------------------------------------------------------
+log "Étape 10 : annotation fonctionnelle (SnpEff)"
 OUTPUT_10=$ROOT/results/10_snpeff
 LOGS_10=$ROOT/logs/10_snpeff
 VCF_ANNOTATED=$OUTPUT_10/variants_annotes.vcf.gz
@@ -318,4 +344,4 @@ bcftools annotate --rename-chrs chr_vers_snpeff.txt -Ov "$VCF_FILTERED" 2> "$LOG
 bcftools index -t "$VCF_ANNOTATED"
 multiqc -f "$OUTPUT_10" -o "$OUTPUT_10" -n multiqc_snpeff.html > "$LOGS_10/multiqc.log" 2>&1
 
-echo "Pipeline terminé : $VCF_ANNOTATED"
+log "Pipeline terminé : ${VCF_ANNOTATED#$ROOT/}"
