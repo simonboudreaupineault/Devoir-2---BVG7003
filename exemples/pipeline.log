@@ -1,19 +1,19 @@
-[2026-12-01 13:51:25] Début du pipeline
-[2026-12-01 13:51:25] Paramètres : PLATFORM=IONTORRENT THREADS=4 ADAP=AGATCGGAA QUAL=20 MINLEN=50 MAPQ=10 KEEP_INDELS=non VCF_QUAL=30 MIN_ALT_READS=2 MAX_MISSING=0.8 MIN_MAF=0.01 SNPEFF_DB=Glycine_max
-[2026-12-01 13:51:25] Étape 0 : génome de référence
-[2026-12-01 13:51:25]   Génome : data/refgenome/Gmax_275_v2.0.fa
-[2026-12-01 13:51:25] Étape 1 : démultiplexage (sabre)
-[2026-12-01 13:51:25]   Fichiers bruts : 1
-[2026-12-01 13:51:26] Étape 2 : conversion en Phred+33 (seqtk)
-[2026-12-01 13:51:27] Étape 3 : contrôle de qualité avant nettoyage (FastQC)
-[2026-12-01 13:53:25]   Échantillons : 48
-[2026-12-01 13:53:28] Étape 4 : nettoyage des lectures (cutadapt)
-[2026-12-01 13:53:32] Étape 5 : contrôle de qualité après nettoyage (FastQC)
-[2026-12-01 13:55:34] Étape 6 : alignement (bwa mem)
-[2026-12-01 13:58:09] Étape 7 : filtrage des alignements (samtools)
-[2026-12-01 13:58:12] Étape 8 : appel des variants (bcftools)
-[2026-12-01 13:58:29]   Variants appelés : 5881
-[2026-12-01 13:58:31] Étape 9 : filtrage du VCF (bcftools)
-[2026-12-01 13:58:31]   Variants après filtrage : 13
-[2026-12-01 13:58:33] Étape 10 : annotation fonctionnelle (SnpEff)
-[2026-12-01 13:58:57] Pipeline terminé : results/10_snpeff/variants_annotes.vcf.gz
+[2026-12-01 15:08:18] Début du pipeline
+[2026-12-01 15:08:18] Paramètres : PLATFORM=IONTORRENT THREADS=4 ADAP=AGATCGGAA QUAL=20 MINLEN=50 MAPQ=10 KEEP_INDELS=non VCF_QUAL=30 MIN_ALT_READS=2 MAX_MISSING=0.8 MIN_MAF=0 SNPEFF_DB=Glycine_max
+[2026-12-01 15:08:18] Étape 0 : génome de référence
+[2026-12-01 15:08:18]   Génome : data/refgenome/Gmax_275_v2.0.fa
+[2026-12-01 15:08:18] Étape 1 : démultiplexage (sabre)
+[2026-12-01 15:08:18]   Fichiers bruts : 1
+[2026-12-01 15:08:19] Étape 2 : conversion en Phred+33 (seqtk)
+[2026-12-01 15:08:20] Étape 3 : contrôle de qualité avant nettoyage (FastQC)
+[2026-12-01 15:08:20]   Échantillons : 48
+[2026-12-01 15:10:22] Étape 4 : nettoyage des lectures (cutadapt)
+[2026-12-01 15:10:27] Étape 5 : contrôle de qualité après nettoyage (FastQC)
+[2026-12-01 15:12:28] Étape 6 : alignement (bwa mem)
+[2026-12-01 15:15:17] Étape 7 : filtrage des alignements (samtools)
+[2026-12-01 15:15:20] Étape 8 : appel des variants (bcftools)
+[2026-12-01 15:15:37]   Variants appelés : 5881
+[2026-12-01 15:15:39] Étape 9 : filtrage du VCF (bcftools)
+[2026-12-01 15:15:39]   Variants après filtrage : 226
+[2026-12-01 15:15:41] Étape 10 : annotation fonctionnelle (SnpEff)
+[2026-12-01 15:16:04] Pipeline terminé : results/10_snpeff/variants_annotes.vcf.gz

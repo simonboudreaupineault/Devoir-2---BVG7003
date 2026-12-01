@@ -86,7 +86,7 @@ Les sorties sont regroupées dans `results/`, avec un dossier par étape :
 
 ### Exemples de sorties sur le jeu de données test
 Le dossier `exemples/` contient les sorties obtenues avec le jeu de données test :
-- `variants_filtres.vcf.gz` : 13 SNP après filtrage
+- `variants_filtres.vcf.gz` : 226 SNP après filtrage
 - `variants_annotes.vcf.gz` : les mêmes SNP annotés par SnpEff
 - `pipeline.log` : journal global de l'exécution
 - `multiqc_*.html` : rapports de qualité avant et après nettoyage, et statistiques d'alignement

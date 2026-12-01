@@ -27,7 +27,7 @@ MINLEN=${MINLEN:-50}                             # longueur minimale des lecture
 VCF_QUAL=${VCF_QUAL:-30}                         # qualité minimale d'un variant
 MIN_ALT_READS=${MIN_ALT_READS:-2}                # lectures minimales portant l'allèle alternatif
 MAX_MISSING=${MAX_MISSING:-0.8}                  # proportion maximale de génotypes manquants
-MIN_MAF=${MIN_MAF:-0.01}                         # fréquence minimale de l'allèle mineur
+MIN_MAF=${MIN_MAF:-0}                            # fréquence minimale de l'allèle mineur (0 = désactivé)
 SNPEFF_DB=${SNPEFF_DB:-Glycine_max}              # base SnpEff de l'espèce
 SNPEFF_DATA=${SNPEFF_DATA:-$ROOT/data/snpeff}    # dossier de la base SnpEff
 SNPEFF_MEM=${SNPEFF_MEM:-4g}                     # mémoire allouée à SnpEff
